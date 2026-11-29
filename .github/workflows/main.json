@@ -1,0 +1,35 @@
+{
+  "name": "Build Termux",
+  "on": {
+    "workflow_dispatch": {}
+  },
+  "jobs": {
+    "build": {
+      "runs-on": "ubuntu-latest",
+      "steps": [
+        {
+          "uses": "actions/checkout@v4"
+        },
+        {
+          "uses": "actions/setup-java@v4",
+          "with": {
+            "distribution": "temurin",
+            "java-version": "17"
+          }
+        },
+        {
+          "name": "Patch and Build",
+          "run": "git clone --depth 1 https://github.com/termux/termux-app.git\ncd termux-app\nsed -i 's/applicationId \"com.termux\"/applicationId \"com.termux.ikinci\"/g' app/build.gradle\nsed -i 's/package=\"com.termux\"/package=\"com.termux.ikinci\"/g' app/src/main/AndroidManifest.xml\nfind . -name \"*.java\" -exec sed -i 's|/data/data/com.termux/files/usr|/data/user/11/com.termux.ikinci/files/usr|g' {} +\nsed -i 's/if (!TermuxUtils.isRunningOnPrimaryUser())/if (false)/g' app/src/main/java/com/termux/app/TermuxInstaller.java\nsudo apt-get update && sudo apt-get install -y patchelf zip unzip\nmkdir tmp_b && cd tmp_b\nunzip ../app/src/main/assets/bootstrap-aarch64.zip\nfind . -type f -exec sed -i 's|/data/data/com.termux/files/usr|/data/user/11/com.termux.ikinci/files/usr|g' {} +\nzip -r ../app/src/main/assets/bootstrap-aarch64.zip *\ncd .. && rm -rf tmp_b\nchmod +x gradlew\n./gradlew assembleDebug"
+        },
+        {
+          "name": "Upload APK",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "termux-apk",
+            "path": "termux-app/app/build/outputs/apk/debug/*.apk"
+          }
+        }
+      ]
+    }
+  }
+}
