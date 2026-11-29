@@ -28,10 +28,9 @@ jobs:
           sed -i 's/if (!TermuxUtils.isRunningOnPrimaryUser())/if (false)/g' app/src/main/java/com/termux/app/TermuxInstaller.java
           
           # 4. Bootstrap (C kütüphaneleri) içindeki sabit yolları yamala
-          sudo apt-get install -y patchelf zip unzip
+          sudo apt-get update && sudo apt-get install -y patchelf zip unzip
           mkdir tmp_bootstrap && cd tmp_bootstrap
           unzip ../app/src/main/assets/bootstrap-aarch64.zip
-          find . -type f -executable -exec patchelf --set-interpreter /data/user/11/com.termux.ikinci/files/usr/lib/ld-android.so {} \;
           find . -type f -exec sed -i 's|/data/data/com.termux/files/usr|/data/user/11/com.termux.ikinci/files/usr|g' {} +
           zip -r ../app/src/main/assets/bootstrap-aarch64.zip *
           cd .. && rm -rf tmp_bootstrap
