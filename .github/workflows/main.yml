@@ -6,19 +6,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Clone Termux app
-        run: git clone https://github.com/termux/termux-app.git
-      
+        run: git clone --depth 1 https://github.com/termux/termux-app.git
+        
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
           
-      - name: Change Package Name
+      - name: Change Package Name Safely
         run: |
           cd termux-app
-          find . -type f -name "*.gradle" -exec sed -i 's/com.termux/com.termux.ikinci/g' {} +
-          find . -type f -name "AndroidManifest.xml" -exec sed -i 's/com.termux/com.termux.ikinci/g' {} +
+          # Sadece build.gradle ve Manifest içindeki applicationId ve package kısımlarını değiştir
+          sed -i 's/applicationId "com.termux"/applicationId "com.termux.ikinci"/g' app/build.gradle
+          sed -i 's/package="com.termux"/package="com.termux.ikinci"/g' app/src/main/AndroidManifest.xml
+          
+      - name: Grant Execute Permission
+        run: |
+          cd termux-app
+          chmod +x gradlew
           
       - name: Build APK
         run: |
