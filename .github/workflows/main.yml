@@ -1,0 +1,32 @@
+name: Build Termux
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone Termux app
+        run: git clone https://github.com/termux/termux-app.git
+      
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          
+      - name: Change Package Name
+        run: |
+          cd termux-app
+          find . -type f -name "*.gradle" -exec sed -i 's/com.termux/com.termux.ikinci/g' {} +
+          find . -type f -name "AndroidManifest.xml" -exec sed -i 's/com.termux/com.termux.ikinci/g' {} +
+          
+      - name: Build APK
+        run: |
+          cd termux-app
+          ./gradlew assembleDebug
+          
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: termux-apk
+          path: termux-app/app/build/outputs/apk/debug/*.apk
